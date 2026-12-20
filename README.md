@@ -154,7 +154,7 @@ written for this library. Measured on 2026-12-20 with Python 3.15.
 
 | Library | Version | greenbytes suite | RFC examples | Grammar edge cases |
 |---|---|---:|---:|---:|
-| http-auth-headers | 0.1.0 | 32/32 | 13/13 | 19/19 |
+| http-auth-headers | 0.1.1 | 32/32 | 13/13 | 19/19 |
 | www-authenticate | 0.9.2 | 25/32 | 10/13 | 7/19 |
 | werkzeug (`WWWAuthenticate.from_header`) | 3.1.9 | 17/32 | 9/13 | 5/19 |
 

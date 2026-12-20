@@ -66,8 +66,8 @@ def build_challenges(challenges: Iterable[Challenge]) -> str:
 def build_credentials(scheme: str, params: Mapping[str, str] | None = None, *, token68: str | None = None) -> str:
     """Build an Authorization or Proxy-Authorization field value.
 
-    >>> build_credentials("Bearer", token68="mF_9.B5f-4.1JqM")
-    'Bearer mF_9.B5f-4.1JqM'
+    >>> build_credentials("Negotiate", token68="abc=")
+    'Negotiate abc='
 
     The same rules as for :func:`build_challenge` apply.
     """
