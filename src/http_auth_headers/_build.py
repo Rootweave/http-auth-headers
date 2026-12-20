@@ -16,7 +16,9 @@ _TOKEN68_RE = re.compile(r"[A-Za-z0-9\-._~+/]+=*")
 
 
 def _build(scheme: str, params: Mapping[str, str] | None, token68: str | None) -> str:
-    if not isinstance(scheme, str) or not _TOKEN_RE.fullmatch(scheme):
+    if not isinstance(scheme, str):
+        raise TypeError(f"scheme must be a str, not {type(scheme).__name__}")
+    if not _TOKEN_RE.fullmatch(scheme):
         raise AuthHeaderError(f"scheme must be a token, not {scheme!r}")
     if token68 is not None:
         if params:
@@ -27,7 +29,9 @@ def _build(scheme: str, params: Mapping[str, str] | None, token68: str | None) -
     parts = []
     seen: set[str] = set()
     for name, value in (params or {}).items():
-        if not isinstance(name, str) or not _TOKEN_RE.fullmatch(name):
+        if not isinstance(name, str):
+            raise TypeError(f"parameter names must be str, not {type(name).__name__}")
+        if not _TOKEN_RE.fullmatch(name):
             raise AuthHeaderError(f"parameter name must be a token, not {name!r}")
         if name.lower() in seen:
             raise AuthHeaderError(f"parameter {name!r} appears more than once")
@@ -83,6 +87,8 @@ def encode_basic(user_id: str, password: str) -> str:
     A ``user_id`` containing ``":"`` or any control character raises
     :class:`AuthHeaderError`, as RFC 7617 forbids them.
     """
+    if not isinstance(user_id, str) or not isinstance(password, str):
+        raise TypeError("user_id and password must be str")
     if ":" in user_id:
         raise AuthHeaderError("a Basic user-id must not contain ':'")
     for label, text in (("user_id", user_id), ("password", password)):

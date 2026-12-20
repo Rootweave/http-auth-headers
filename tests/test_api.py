@@ -160,6 +160,26 @@ def test_build_rejects(args: tuple, kwargs: dict) -> None:
 def test_build_type_errors() -> None:
     with pytest.raises(TypeError):
         build_challenge("A", {"a": 1})  # type: ignore[dict-item]
+    with pytest.raises(TypeError):
+        build_challenge(5)  # type: ignore[arg-type]
+    with pytest.raises(TypeError):
+        build_challenge("A", {5: "x"})  # type: ignore[dict-item]
+    with pytest.raises(TypeError):
+        encode_basic(["a:b"], "pw")  # type: ignore[arg-type]
+
+
+def test_second_review_fixes() -> None:
+    (challenge,) = parse_challenges('Kerberos key="v"')
+    assert challenge.get("KEY") == "v"
+    assert challenge.get("\u212aey") is None
+    assert find_challenge([challenge], "\u212aerberos") is None
+    with pytest.raises(AuthHeaderError):
+        str(parse_challenges('Basic realm="\u00e4"')[0])
+    with pytest.raises(AuthHeaderError):
+        encode_basic("a\ud83d", "\ude00")
+    import base64
+
+    assert decode_basic("Basic " + base64.b64encode(b"\xef\xbb\xbfadmin:pw").decode()) == ("\ufeffadmin", "pw")
 
 
 def test_basic() -> None:

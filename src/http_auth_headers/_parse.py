@@ -46,7 +46,9 @@ class _AuthItem:
         return f"{type(self).__name__}(scheme={self.scheme!r}, params={dict(self.params)!r})"
 
     def get(self, name: str, default: str | None = None) -> str | None:
-        """The value of a parameter; ``name`` is case-insensitive."""
+        """The value of a parameter; ``name`` is case-insensitive (ASCII case only)."""
+        if not name.isascii():
+            return default
         return self.params.get(name.lower(), default)
 
     @property
@@ -64,7 +66,9 @@ class Challenge(_AuthItem):
     parameter names to their values, with quoted strings unquoted;
     ``param_list`` keeps the parameters in the order they were sent.
 
-    ``str(challenge)`` serializes it, quoting every parameter value.
+    ``str(challenge)`` serializes it, quoting every parameter value; like
+    :func:`build_challenge`, it raises :class:`AuthHeaderError` for values
+    that are not printable ASCII.
     """
 
     def __str__(self) -> str:
@@ -169,7 +173,9 @@ def parse_auth_params(value: str | bytes, *, strict: bool = True) -> dict[str, s
 
 
 def find_challenge(challenges: Iterable[Challenge], scheme: str) -> Challenge | None:
-    """Return the first challenge with the given scheme (case-insensitive), or None."""
+    """Return the first challenge with the given scheme (ASCII case-insensitive), or None."""
+    if not scheme.isascii():
+        return None
     scheme = scheme.lower()
     for challenge in challenges:
         if challenge.scheme == scheme:

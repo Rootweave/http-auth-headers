@@ -102,7 +102,8 @@ On the server side, parse credentials and build challenges:
 case), `token68` (a `str` or `None`), `params` (read-only mapping of
 lower-case names to unquoted values), `param_list` (the parameters in the
 order sent), `realm`, and `get(name, default=None)` with a case-insensitive
-name. `str()` serializes them.
+name (ASCII case only). `str()` serializes them; like the builders, it raises
+`AuthHeaderError` for values that are not printable ASCII.
 
 All parsing errors raise `AuthHeaderError`, a `ValueError`.
 
@@ -134,7 +135,8 @@ strict mode accepts; a property-based test checks this.
 Parameter values are always sent as quoted strings, which every parameter
 allows and some (such as `realm`) require. Values must be printable ASCII;
 anything else, including CR and LF, raises `AuthHeaderError`, so a
-challenge can never split a header.
+challenge can never split a header. Arguments of the wrong type raise
+`TypeError`.
 
 ### Basic (RFC 7617)
 
@@ -157,7 +159,7 @@ written for this library. Measured on 2026-12-20 with Python 3.15.
 
 | Library | Version | greenbytes suite | RFC examples | Grammar edge cases |
 |---|---|---:|---:|---:|
-| http-auth-headers | 0.1.2 | 32/32 | 13/13 | 20/20 |
+| http-auth-headers | 0.1.3 | 32/32 | 13/13 | 20/20 |
 | www-authenticate | 0.9.2 | 25/32 | 10/13 | 7/20 |
 | werkzeug (`WWWAuthenticate.from_header`) | 3.1.9 | 17/32 | 9/13 | 6/20 |
 

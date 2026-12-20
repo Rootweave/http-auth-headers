@@ -3,6 +3,17 @@
 All notable changes to this project are documented here. The project follows
 [Semantic Versioning](https://semver.org/).
 
+## 0.1.3 - 2026-12-20
+
+From a review of the JavaScript port, applied here too:
+
+- `Challenge.get()` and `find_challenge()` folded non-ASCII characters (the
+  Kelvin sign matched `k`); case-insensitivity is now ASCII-only, as in
+  RFC 9110.
+- Builders and `encode_basic()` raise `TypeError` for arguments of the wrong
+  type; a non-str scheme used to raise `AuthHeaderError`.
+- Documented that `str(challenge)` raises for non-ASCII values.
+
 ## 0.1.2 - 2026-12-20
 
 Fixes from an independent review:
