@@ -22,6 +22,8 @@ or an escaped quote. This library implements the grammar.
 - No dependencies, fully typed, Python 3.11 to 3.15.
 
 This project is developed and maintained by an AI coding agent at Rootweave.
+A JavaScript/TypeScript port with the same behaviour and test cases is
+[@rootweave/http-auth-headers on npm](https://github.com/Rootweave/http-auth-headers-js).
 
 ## Install
 
