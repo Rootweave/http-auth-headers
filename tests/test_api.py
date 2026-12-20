@@ -84,9 +84,11 @@ def test_parse_credentials() -> None:
     assert digest.get("nc") == "00000001"
     assert len(digest.param_list) == 10
     assert str(parse_credentials(b"Basic QWxhZGRpbjpvcGVuIHNlc2FtZQ==")) == "basic QWxhZGRpbjpvcGVuIHNlc2FtZQ=="
-    for bad in ("", "Basic a, Bearer b", "Basic a b"):
+    for bad in ("", "Basic a, Bearer b", "Basic a b", ", Basic abc", "Basic abc,", "Basic abc, ,", "=x"):
         with pytest.raises(AuthHeaderError):
             parse_credentials(bad)
+    assert parse_credentials(", Basic abc,", strict=False).token68 == "abc"
+    assert parse_credentials("Digest a=b,, c=d").params == {"a": "b", "c": "d"}
     with pytest.raises(TypeError):
         parse_credentials(["Basic a"])  # type: ignore[arg-type]
 
@@ -121,6 +123,7 @@ def test_strict_error_messages() -> None:
         parse_challenges('Basic realm="a" x')
     with pytest.raises(AuthHeaderError, match="unterminated"):
         parse_challenges('Basic realm="a\\')
+    assert parse_challenges('Basic realm="x\\', strict=False)[0].realm == "x\\"
     with pytest.raises(AuthHeaderError, match="quoted-pair"):
         parse_challenges('Basic realm="a\\\x00"')
 

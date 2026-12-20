@@ -234,7 +234,9 @@ EDGE: list[tuple[str, list[str], Expected]] = [
     ("empty", [""], []),
     ("only-commas", [" , ,, "], []),
     ("trailing-commas", ['Basic realm="x",, ,'], [("basic", None, [("realm", "x")])]),
-    ("tabs", ['Basic\trealm\t=\t"x"\t'], [("basic", None, [("realm", "x")])]),
+    # RFC 9110 allows only SP after the scheme; BWS around "=" may be tabs.
+    ("tabs", ['Basic\trealm\t=\t"x"\t'], None),
+    ("tabs-in-bws", ['Basic realm\t=\t"x"\t'], [("basic", None, [("realm", "x")])]),
     ("quoted-comma-and-equals", ['A b="1, c=2", d=3'], [("a", None, [("b", "1, c=2"), ("d", "3")])]),
     ("bad-start", ["=Basic"], None),
     ("bad-scheme-char", ['Basic(1) realm="x"'], None),
@@ -257,6 +259,7 @@ LENIENT: dict[str, Expected] = {
     "missingquote": [("basic", None, [("realm", "basic")])],
     "simplebasictokbs": [("basic", None, [("realm", "\\f\\o\\o")])],
     "duplicate-case-insensitive": [("basic", None, [("realm", "a")])],
+    "tabs": [("basic", None, [("realm", "x")])],
 }
 
 AWS_SIGV4 = (

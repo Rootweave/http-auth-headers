@@ -106,7 +106,9 @@ name. `str()` serializes them.
 
 All parsing errors raise `AuthHeaderError`, a `ValueError`.
 
-Strict mode follows RFC 9110: empty list elements are allowed
+Strict mode follows RFC 9110: only spaces separate the scheme from what
+follows, `Authorization` holds exactly one set of credentials, empty list
+elements are allowed
 (`, Basic realm="x",`), obsolete line folding is treated as a space, a
 parameter may appear only once per challenge, and quoted strings must be
 terminated. `strict=False` additionally accepts these mistakes, and nothing
@@ -115,6 +117,7 @@ else:
 | Mistake | Example | Result |
 |---|---|---|
 | No space between scheme and parameters, only a comma | `Basic, realm="x"` | `basic` with `realm` |
+| A tab instead of a space after the scheme | `Basic<TAB>realm="x"` | `basic` with `realm` |
 | Repeated parameter | `Basic realm="a", realm="b"` | `realm` is `a` (first wins) |
 | Unterminated quoted string at the end | `Basic realm="x` | `realm` is `x` |
 | Unquoted value with characters a token does not allow | `AWS4-HMAC-SHA256 Credential=AKID/20150830/us-east-1/iam/aws4_request, SignedHeaders=host;x-amz-date, Signature=fe5f80f7` | values run to the next comma |
@@ -154,9 +157,9 @@ written for this library. Measured on 2026-12-20 with Python 3.15.
 
 | Library | Version | greenbytes suite | RFC examples | Grammar edge cases |
 |---|---|---:|---:|---:|
-| http-auth-headers | 0.1.1 | 32/32 | 13/13 | 19/19 |
-| www-authenticate | 0.9.2 | 25/32 | 10/13 | 7/19 |
-| werkzeug (`WWWAuthenticate.from_header`) | 3.1.9 | 17/32 | 9/13 | 5/19 |
+| http-auth-headers | 0.1.2 | 32/32 | 13/13 | 20/20 |
+| www-authenticate | 0.9.2 | 25/32 | 10/13 | 7/20 |
+| werkzeug (`WWWAuthenticate.from_header`) | 3.1.9 | 17/32 | 9/13 | 6/20 |
 
 www-authenticate 0.9.2 (released 2015) returns a dict keyed by scheme, so
 two challenges with the same scheme collapse into one; it keeps escapes
@@ -172,6 +175,9 @@ per field value, so a second challenge becomes a parameter of the first.
 - No Digest response computation and no token validation: this library
   reads and writes headers; it does not authenticate anyone.
 - RFC 2047 encoded words are not decoded; RFC 9110 does not use them.
+- Several header fields are joined with `", "` before parsing, as RFC 9110
+  section 5.3 describes. In lenient mode an unterminated quoted string in one
+  field therefore runs into the next field.
 - A `str` may contain characters above U+00FF inside quoted strings; they
   are accepted like `obs-text`, because many HTTP clients hand over header
   values decoded as UTF-8. The builder accepts printable ASCII only.

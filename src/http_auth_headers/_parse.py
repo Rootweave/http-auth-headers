@@ -26,7 +26,9 @@ _TOKEN_RE = re.compile(r"[!#$%&'*+\-.^_`|~0-9A-Za-z]+")
 # RFC 9110 section 11.2: token68 = 1*( ALPHA / DIGIT / "-" / "." / "_" / "~" / "+" / "/" ) *"="
 _TOKEN68_RE = re.compile(r"[A-Za-z0-9\-._~+/]+=*")
 _OWS_RE = re.compile(r"[ \t]*")
-_SP_RE = re.compile(r"[ \t]+")
+# RFC 9110 section 11: auth-scheme [ 1*SP ( token68 / #auth-param ) ].
+_SP_RE = re.compile(r" +")
+_SP_OR_TAB_RE = re.compile(r"[ \t]+")
 # Obsolete line folding (RFC 9112 section 5.2): replaced with a space.
 _OBS_FOLD_RE = re.compile(r"\r?\n[ \t]+")
 
@@ -110,7 +112,7 @@ def parse_challenges(value: str | bytes | Iterable[str | bytes], *, strict: bool
 
     With ``strict=False`` the parser also accepts these mistakes, and
     nothing else: parameters separated from the scheme by a comma but no
-    space (``Basic, realm="x"``); repeated parameters in a challenge (the
+    space (``Basic, realm="x"``); a tab instead of a space after the scheme; repeated parameters in a challenge (the
     first one wins); an unterminated quoted string at the end of the value;
     and unquoted parameter values with characters a token does not allow,
     which then run to the next comma (as in AWS Signature Version 4:
@@ -126,12 +128,25 @@ def parse_credentials(value: str | bytes, *, strict: bool = True) -> Credentials
     """Parse an Authorization or Proxy-Authorization field value.
 
     The value must contain exactly one set of credentials, such as
-    ``"Bearer mF_9.B5f-4.1JqM"`` or ``'Digest username="Mufasa", ...'``.
-    ``strict`` works as in :func:`parse_challenges`.
+    ``"Bearer abc.def"`` or ``'Digest username="Mufasa", ...'``; in strict
+    mode, without list commas around it. ``strict`` works as in
+    :func:`parse_challenges`.
     """
     if not isinstance(value, (str, bytes, bytearray)):
         raise TypeError(f"expected str or bytes, not {type(value).__name__}")
-    items = _Parser(_as_text(value), strict).items()
+    parser = _Parser(_as_text(value), strict)
+    if strict:
+        # credentials is a single value, not a list (RFC 9110 section 11.6.2).
+        parser.skip_ows()
+        scheme = parser.token()
+        if scheme is None:
+            raise parser.error("expected an authentication scheme")
+        item = parser.item_body(scheme.lower())
+        parser.skip_ows()
+        if not parser.at_end():
+            raise parser.error("expected one set of credentials")
+        return Credentials(*item)
+    items = parser.items()
     if len(items) != 1:
         raise AuthHeaderError(f"expected one set of credentials, found {len(items)}")
     return Credentials(*items[0])
@@ -211,7 +226,7 @@ class _Parser:
     def item_body(self, scheme: str) -> _Item:
         """What follows the scheme: [ 1*SP ( token68 / #auth-param ) ]."""
         empty: _Item = (scheme, None, MappingProxyType({}), ())
-        space = _SP_RE.match(self.text, self.pos)
+        space = (_SP_RE if self.strict else _SP_OR_TAB_RE).match(self.text, self.pos)
         if space is None:
             if self.at_end() or self.peek() == ",":
                 if not self.strict and self.peek() == "," and self.param_follows_comma():
@@ -327,7 +342,11 @@ class _Parser:
                 return "".join(out)
             if char == "\\":
                 if self.pos + 1 >= len(text):
-                    break
+                    if self.strict:
+                        break
+                    # Lenient: a lone backslash at the very end is kept.
+                    self.pos += 1
+                    return "".join(out) + "\\"
                 char = text[self.pos + 1]
                 if not _is_qtext_char(char) and char not in '"\\':
                     self.pos += 1
